@@ -1,0 +1,370 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  CheckCircle2, 
+  Clock, 
+  FileText, 
+  AlertCircle, 
+  UserCheck, 
+  ArrowDown, 
+  ArrowUp,
+  RotateCcw,
+  Play,
+  Briefcase,
+  CheckSquare
+} from 'lucide-react';
+
+const FlowchartApp = () => {
+  const [activeStepId, setActiveStepId] = useState('start');
+  const [completedSteps, setCompletedSteps] = useState([]);
+  const [checklistData, setChecklistData] = useState({
+    logros: false,
+    fecha: false,
+    archivos: false,
+    notificar: false
+  });
+  const [showFeedback, setShowFeedback] = useState(null); // 'success' or 'error'
+
+  const stepsRef = useRef({});
+
+  // Scroll to active step
+  useEffect(() => {
+    if (stepsRef.current[activeStepId]) {
+      stepsRef.current[activeStepId].scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  }, [activeStepId]);
+
+  const handleNext = (nextId) => {
+    if (!completedSteps.includes(activeStepId)) {
+      setCompletedSteps([...completedSteps, activeStepId]);
+    }
+    setActiveStepId(nextId);
+    setShowFeedback(null);
+  };
+
+  const handleReset = () => {
+    setActiveStepId('start');
+    setCompletedSteps([]);
+    setChecklistData({
+      logros: false,
+      fecha: false,
+      archivos: false,
+      notificar: false
+    });
+    setShowFeedback(null);
+  };
+
+  const toggleChecklist = (key) => {
+    setChecklistData(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const areAllChecksDone = Object.values(checklistData).every(val => val === true);
+
+  const StepCard = ({ id, title, icon: Icon, color, children, isActive, isCompleted, onClick }) => {
+    const baseClasses = "relative z-10 w-full max-w-2xl bg-white rounded-xl border-2 transition-all duration-500 shadow-lg overflow-hidden cursor-default";
+    const activeClasses = `border-${color}-500 ring-4 ring-${color}-100 transform scale-105`;
+    const inactiveClasses = "border-gray-200 opacity-60 grayscale hover:grayscale-0 hover:opacity-100";
+    const completedClasses = "border-green-500 opacity-80";
+
+    let stateClass = inactiveClasses;
+    if (isActive) stateClass = activeClasses;
+    else if (isCompleted) stateClass = completedClasses;
+
+    return (
+      <div 
+        ref={el => stepsRef.current[id] = el}
+        className={`${baseClasses} ${stateClass} mb-8`}
+        onClick={isActive ? null : onClick} // Allow clicking previous steps
+      >
+        <div className={`bg-${color}-50 text-white p-4 border-b border-${color}-100 flex items-center justify-between`}>
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-full bg-${color}-100 text-${color}-600`}>
+              <Icon size={24} />
+            </div>
+            <h3 className={`text-lg font-bold text-${color}-900`}>{title}</h3>
+          </div>
+          {isActive && <span className={`px-3 py-1 rounded-full text-xs font-bold bg-${color}-500 text-white animate-pulse`}>ACTUAL</span>}
+          {isCompleted && !isActive && <CheckCircle2 className="text-green-500" size={24} />}
+        </div>
+        <div className="p-6">
+          {children}
+        </div>
+      </div>
+    );
+  };
+
+  const Connector = () => (
+    <div className="absolute left-1/2 transform -translate-x-1/2 -mt-8 mb-0 h-8 w-1 bg-gray-300 z-0">
+      <ArrowDown className="absolute -bottom-2 -left-1.5 text-gray-300" />
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 p-4 md:p-8">
+      <div className="max-w-3xl mx-auto">
+        
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2">Flujograma de Asignación</h1>
+          <p className="text-slate-500">Guía interactiva para la gestión de tareas. Sigue el proceso paso a paso.</p>
+          <button 
+            onClick={handleReset}
+            className="mt-4 inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+          >
+            <RotateCcw className="mr-2 h-4 w-4" /> Reiniciar Proceso
+          </button>
+        </div>
+
+        <div className="relative pb-24">
+          {/* Vertical Line Background */}
+          <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-gray-200 transform -translate-x-1/2 z-0"></div>
+
+          {/* STEP: INICIO */}
+          <StepCard 
+            id="start"
+            title="INICIO: El Titular crea la asignación" 
+            icon={Play} 
+            color="blue"
+            isActive={activeStepId === 'start'}
+            isCompleted={completedSteps.includes('start')}
+          >
+            <p className="text-gray-600 mb-4">El proceso comienza cuando se te asigna una nueva tarea en el sistema.</p>
+            {activeStepId === 'start' && (
+              <button 
+                onClick={() => handleNext('estado1')}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2"
+              >
+                Comenzar Flujo <ArrowDown size={18} />
+              </button>
+            )}
+          </StepCard>
+
+          <Connector />
+
+          {/* STEP 1: ASIGNADO */}
+          <StepCard 
+            id="estado1"
+            title="Estado 1: ASIGNADO" 
+            icon={UserCheck} 
+            color="yellow"
+            isActive={activeStepId === 'estado1'}
+            isCompleted={completedSteps.includes('estado1')}
+          >
+            <div className="space-y-3">
+              <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200 flex items-start gap-2">
+                <Clock className="text-yellow-600 shrink-0 mt-0.5" size={18} />
+                <span className="text-sm text-yellow-800 font-medium">Tiempo máximo en este estado: 2 horas</span>
+              </div>
+              <ul className="space-y-2 text-gray-700 ml-1">
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Recibes notificación</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Lees la asignación completa</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Identificas qué hacer, cuándo y dónde</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Planificas la ejecución</li>
+              </ul>
+              
+              {activeStepId === 'estado1' && (
+                <div className="mt-4 p-4 bg-white border border-gray-200 rounded-lg shadow-inner">
+                  <p className="text-sm font-semibold text-gray-500 mb-2">TU ACCIÓN:</p>
+                  <button 
+                    onClick={() => handleNext('estado2')}
+                    className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded transition"
+                  >
+                    Cambiar a "En Proceso de Realizar"
+                  </button>
+                </div>
+              )}
+            </div>
+          </StepCard>
+
+          <Connector />
+
+          {/* STEP 2: EN PROCESO */}
+          <StepCard 
+            id="estado2"
+            title="Estado 2: EN PROCESO DE REALIZAR" 
+            icon={Briefcase} 
+            color="indigo"
+            isActive={activeStepId === 'estado2'}
+            isCompleted={completedSteps.includes('estado2')}
+          >
+            <div className="space-y-3">
+              <div className="bg-indigo-50 p-3 rounded-lg border border-indigo-200 flex items-start gap-2">
+                <Clock className="text-indigo-600 shrink-0 mt-0.5" size={18} />
+                <span className="text-sm text-indigo-800 font-medium">Permaneces aquí mientras ejecutas la tarea</span>
+              </div>
+              <ul className="space-y-2 text-gray-700 ml-1">
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Ejecutas acciones (ir a juzgado, escritos)</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Obtienes documentos/información</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Documentas avances parciales</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-gray-400" /> Superas obstáculos</li>
+              </ul>
+
+              {activeStepId === 'estado2' && (
+                <div className="mt-4 p-4 bg-white border border-gray-200 rounded-lg shadow-inner">
+                  <p className="text-sm font-semibold text-gray-500 mb-2">TU ACCIÓN:</p>
+                  <p className="text-xs text-gray-400 mb-2">¿Terminaste TODO?</p>
+                  <button 
+                    onClick={() => handleNext('checklist')}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded transition"
+                  >
+                    Llenar propiedades y terminar
+                  </button>
+                </div>
+              )}
+            </div>
+          </StepCard>
+
+          <Connector />
+
+          {/* CHECKLIST GATE */}
+          <StepCard 
+            id="checklist"
+            title="ANTES DE CAMBIAR ESTADO: Checklist Obligatorio" 
+            icon={CheckSquare} 
+            color="purple"
+            isActive={activeStepId === 'checklist'}
+            isCompleted={completedSteps.includes('checklist')}
+          >
+            <div className="space-y-4">
+              <p className="text-sm text-gray-600">Verifica cada punto para proceder. Si alguno falla, no puedes cambiar de estado.</p>
+              
+              <div className="space-y-2">
+                <label className={`flex items-center p-3 rounded-lg border cursor-pointer transition ${checklistData.logros ? 'bg-purple-50 border-purple-300' : 'hover:bg-gray-50 border-gray-200'}`}>
+                  <input type="checkbox" checked={checklistData.logros} onChange={() => toggleChecklist('logros')} className="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3" disabled={activeStepId !== 'checklist'} />
+                  <span className={checklistData.logros ? 'text-purple-900 font-medium' : 'text-gray-600'}>¿Llené "Resultados y Logros"?</span>
+                </label>
+                
+                <label className={`flex items-center p-3 rounded-lg border cursor-pointer transition ${checklistData.fecha ? 'bg-purple-50 border-purple-300' : 'hover:bg-gray-50 border-gray-200'}`}>
+                  <input type="checkbox" checked={checklistData.fecha} onChange={() => toggleChecklist('fecha')} className="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3" disabled={activeStepId !== 'checklist'} />
+                  <span className={checklistData.fecha ? 'text-purple-900 font-medium' : 'text-gray-600'}>¿Registré "Fecha de Resultado"?</span>
+                </label>
+                
+                <label className={`flex items-center p-3 rounded-lg border cursor-pointer transition ${checklistData.archivos ? 'bg-purple-50 border-purple-300' : 'hover:bg-gray-50 border-gray-200'}`}>
+                  <input type="checkbox" checked={checklistData.archivos} onChange={() => toggleChecklist('archivos')} className="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3" disabled={activeStepId !== 'checklist'} />
+                  <span className={checklistData.archivos ? 'text-purple-900 font-medium' : 'text-gray-600'}>¿Adjunté archivos en "Adjuntos Resultado"?</span>
+                </label>
+
+                <label className={`flex items-center p-3 rounded-lg border cursor-pointer transition ${checklistData.notificar ? 'bg-purple-50 border-purple-300' : 'hover:bg-gray-50 border-gray-200'}`}>
+                  <input type="checkbox" checked={checklistData.notificar} onChange={() => toggleChecklist('notificar')} className="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3" disabled={activeStepId !== 'checklist'} />
+                  <span className={checklistData.notificar ? 'text-purple-900 font-medium' : 'text-gray-600'}>¿Presioné botón "Notificar Resultado"?</span>
+                </label>
+              </div>
+
+              {activeStepId === 'checklist' && (
+                <div className="mt-4 flex flex-col gap-2">
+                  <button 
+                    onClick={() => areAllChecksDone ? handleNext('estado3') : setShowFeedback('error')}
+                    className={`w-full font-bold py-3 px-4 rounded transition flex justify-center items-center gap-2 ${areAllChecksDone ? 'bg-purple-600 hover:bg-purple-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                  >
+                    Proceder al siguiente estado
+                  </button>
+                  {showFeedback === 'error' && !areAllChecksDone && (
+                    <div className="text-red-500 text-sm text-center flex items-center justify-center gap-1 animate-bounce">
+                      <AlertCircle size={16} /> Debes marcar todas las casillas.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </StepCard>
+
+          <Connector />
+
+          {/* STEP 3: PENDIENTE DE REVISIÓN */}
+          <StepCard 
+            id="estado3"
+            title="Estado 3: PENDIENTE DE REVISIÓN" 
+            icon={FileText} 
+            color="teal"
+            isActive={activeStepId === 'estado3'}
+            isCompleted={completedSteps.includes('estado3')}
+          >
+            <div className="space-y-3">
+              <div className="bg-teal-50 p-3 rounded-lg border border-teal-200 flex items-start gap-2">
+                <Clock className="text-teal-600 shrink-0 mt-0.5" size={18} />
+                <span className="text-sm text-teal-800 font-medium">El Titular revisará en 24-48 horas</span>
+              </div>
+               <ul className="space-y-2 text-gray-700 ml-1">
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-green-500" /> Ya completaste todo</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-green-500" /> Propiedades llenas</li>
+                <li className="flex gap-2"><CheckCircle2 size={16} className="mt-1 text-green-500" /> Titular notificado</li>
+              </ul>
+
+              {activeStepId === 'estado3' && (
+                <div className="mt-6 border-t pt-4">
+                  <p className="text-center font-bold text-gray-800 mb-4">Simulación de Revisión del Titular:</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <button 
+                      onClick={() => handleNext('completado')}
+                      className="bg-green-600 hover:bg-green-700 text-white p-3 rounded-lg text-sm font-bold flex flex-col items-center gap-2 transition hover:scale-105"
+                    >
+                      <CheckCircle2 />
+                      Todo Correcto
+                      <span className="text-xs font-normal opacity-80">(Aprobar)</span>
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setShowFeedback('returned');
+                        // Animation delay to allow user to see the button click before scrolling back
+                        setTimeout(() => setActiveStepId('estado2'), 800);
+                        setCompletedSteps(prev => prev.filter(step => step !== 'estado2' && step !== 'checklist' && step !== 'estado3'));
+                        setChecklistData({ logros: false, fecha: false, archivos: false, notificar: false });
+                      }}
+                      className="bg-red-500 hover:bg-red-600 text-white p-3 rounded-lg text-sm font-bold flex flex-col items-center gap-2 transition hover:scale-105"
+                    >
+                      <RotateCcw />
+                      Falta Algo
+                      <span className="text-xs font-normal opacity-80">(Devolver)</span>
+                    </button>
+                  </div>
+                  {showFeedback === 'returned' && (
+                    <div className="mt-4 p-3 bg-red-100 text-red-800 rounded text-center text-sm font-medium animate-pulse">
+                      La tarea ha sido devuelta. Regresando a "En Proceso"...
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </StepCard>
+
+          {/* BRANCHES (Render only when relevant) */}
+          
+          {/* SUCCESS END */}
+          {activeStepId === 'completado' && (
+            <div className="relative z-10 w-full max-w-2xl bg-green-50 rounded-xl border-2 border-green-500 shadow-xl overflow-hidden animate-fade-in-up">
+              <div className="bg-green-600 text-white p-6 text-center">
+                <CheckCircle2 size={48} className="mx-auto mb-2" />
+                <h2 className="text-2xl font-bold">Estado 4: COMPLETADO</h2>
+                <p className="opacity-90">¡Excelente trabajo!</p>
+              </div>
+              <div className="p-6 text-center">
+                <p className="text-green-800 font-medium mb-4">✅ TERMINADO</p>
+                <p className="text-gray-600 mb-6">El ciclo de la asignación ha concluido exitosamente.</p>
+                <button 
+                  onClick={handleReset}
+                  className="px-6 py-2 border-2 border-green-600 text-green-600 font-bold rounded-full hover:bg-green-600 hover:text-white transition"
+                >
+                  Nueva Asignación
+                </button>
+              </div>
+            </div>
+          )}
+
+           {/* RETURN LOOP VISUALIZATION (When returned) */}
+           {showFeedback === 'returned' && (
+             <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center">
+                <div className="bg-red-600 text-white px-6 py-3 rounded-full shadow-2xl font-bold text-xl animate-bounce">
+                  ↩ Regresando a correcciones...
+                </div>
+             </div>
+           )}
+
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FlowchartApp;
